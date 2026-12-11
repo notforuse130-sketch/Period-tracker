@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Period tracker</title>
+<meta name="description" content="A simple, private period tracker. Data stays on this phone.">
+<meta name="theme-color" content="#5a1430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cycle">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#fff;--ink:#2a0f19;--mute:#7a6470;--card:#fbf2f5;--line:#f0dde4;--hero:#5a1430;--acc:#5a1430;--rose:#ff4d6d;--rose2:#ffd0da;--teal:#139e90;--teal2:#c9f1ec;--warn:#9a4a00;--warnbg:#fff1dc;--bar:#5a1430;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#130a0e;--ink:#f7e9ef;--mute:#b9a3ad;--card:#1f1117;--line:#36222c;--hero:#3f0d22;--acc:#ff8fa6;--rose2:#5e2234;--teal:#2ec4b6;--teal2:#123f3a;--warn:#f5b04a;--warnbg:#36260f;--bar:#8d7480;color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{line-height:1.1;margin:0 0 .45em}
+h1{font-size:clamp(30px,7vw,46px);font-weight:800;letter-spacing:-.02em}
+h2{font-size:21px;font-weight:800}
+h3{font-size:16px;margin-top:4px}
+p{margin:0 0 .7em}
+a{color:inherit}
+.small{font-size:14px}.mute{color:var(--mute)}
+.wrap{max-width:1040px;margin:0 auto;padding:20px 16px}
+.grid{display:grid;gap:14px;align-items:start}
+@media(min-width:760px){.g2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.band,.hero{background:var(--hero);color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 16px 24px}
+.band .in,.hero .in{max-width:1040px;margin:0 auto}
+.band p{opacity:.85;margin:0}
+.band .in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.band h1{margin:0}
+.hero .in{display:grid;gap:18px;justify-items:center;text-align:center}
+@media(min-width:820px){.hero .in{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);justify-items:start;text-align:start;align-items:center}}
+.top{font-size:15px;opacity:.85;margin-bottom:6px}
+.lead{font-size:17px;opacity:.92;max-width:34em}
+.ring{position:relative;width:min(76vw,330px);aspect-ratio:1;justify-self:center}
+.ring svg{width:100%;height:100%;display:block}
+.ring path{fill:none;stroke-width:22}
+.r0{stroke:rgba(255,255,255,.17)}.rp{stroke:var(--rose)}.rq{stroke:#ff9fb2;stroke-dasharray:4 4}.rf{stroke:#8fe6dc}.ro{stroke:#2ec4b6}
+.rt{fill:#fff;stroke:var(--hero);stroke-width:5}
+.mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.mid b{font-size:clamp(46px,14vw,68px);line-height:1;font-weight:800;letter-spacing:-.03em}
+.mid span{font-size:16px;opacity:.9;margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+.hero .acts{justify-content:center}
+@media(min-width:820px){.hero .acts{justify-content:flex-start}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid transparent;font-weight:700;cursor:pointer;background:var(--hero);color:#fff;text-decoration:none;text-align:center}
+.btn.light{background:#fff;color:#5a1430}
+.btn.ghost{background:transparent;border-color:rgba(255,255,255,.7);color:#fff}
+.btn.soft{background:var(--card);color:var(--ink);border-color:var(--line)}
+.btn.danger{color:#c0182f}
+@media (prefers-color-scheme:dark){.btn.danger{color:#ff8fa6}.wrap .btn:not(.soft){background:#ff8fa6;color:#2a0f19}}
+.link{background:none;border:0;color:inherit;text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer;opacity:.9;padding:0 4px}
+:focus-visible{outline:3px solid #2ec4b6;outline-offset:2px}
+.other{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card>:last-child{margin-bottom:0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px}
+.kpi b{display:block;font-size:clamp(22px,6vw,32px);font-weight:800;line-height:1.1}
+.kpi span{display:block;color:var(--mute);font-size:13px;line-height:1.3;margin-top:4px}
+.kpi small{display:block;font-size:13px;color:var(--mute)}
+label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
+input[type=date],input[type=number],input[type=text],select,textarea{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px;width:100%;font-weight:400}
+textarea{min-height:84px;resize:vertical}
+.hero input{background:#fff;color:#2a0f19;border:0}
+.hero label.f{text-align:start}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.onb{display:grid;gap:14px;width:100%;max-width:460px}
+label.ck{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}
+label.ck input{width:22px;height:22px;accent-color:var(--rose);flex:none}
+.stack{display:grid;gap:10px;margin:12px 0}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{background:none;border:0;padding:8px 0 6px;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mute);min-height:58px;cursor:pointer}
+nav.tabs button[aria-current=page]{color:var(--acc);font-weight:700}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.navb{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wd{text-align:center;font-size:13px;color:var(--mute);padding:2px 0}
+.day{aspect-ratio:1;border-radius:50%;border:2px solid transparent;background:none;display:grid;place-items:center;font-size:16px;cursor:pointer;position:relative;padding:0;color:var(--ink)}
+.day.x{opacity:.35}
+.day.p{background:var(--rose);color:#fff;font-weight:700}
+.day.pp{border:2px dashed var(--rose)}
+.day.f{background:var(--teal2)}
+.day.o{background:var(--teal);color:#fff;font-weight:700}
+.day.t{outline:2px solid var(--ink);outline-offset:2px}
+.day.dot::after{content:"";position:absolute;bottom:9%;width:5px;height:5px;border-radius:50%;background:currentColor}
+.key{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;color:var(--mute);margin-top:14px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.list li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:10px}
+.list li:last-child{border:0;padding:0}
+.bars{display:grid;gap:12px}
+.bar{display:grid;grid-template-columns:4.6em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px}
+.bar b{text-align:end}
+.track{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
+.fill{height:100%;display:flex;border-radius:9px;overflow:hidden;background:var(--bar)}
+.fill i{background:var(--rose);height:100%}
+.bar.warn b{color:var(--warn)}
+.note{background:var(--warnbg);color:var(--ink);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.okn{background:var(--teal2);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--hero);color:#fff;border-color:var(--hero)}
+.tag{display:inline-flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+dialog{border:0;padding:0;width:min(560px,100%);max-width:100%;max-height:90vh;border-radius:22px 22px 0 0;margin:auto auto 0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(25,6,14,.55)}
+@media(min-width:620px){dialog{border-radius:22px;margin:auto}}
+.sheet{padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:18px}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dh h2{margin:0}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:18px;flex:none}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;width:max-content;max-width:calc(100% - 32px);z-index:30;display:none;font-size:15px}
+#toast.err{background:#b00020;color:#fff}
+.strip{display:flex;height:46px;border-radius:12px;overflow:hidden;margin:6px 0 6px}
+.strip i{flex:var(--w);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden}
+.s-p{background:var(--rose);color:#fff}.s-n{background:var(--line)}.s-f{background:var(--teal2)}.s-o{background:var(--teal)}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.facts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.facts b{display:block;font-size:30px;font-weight:800;color:var(--acc);line-height:1.1;margin-bottom:4px}
+ul.doc{margin:0;padding-left:20px;display:grid;gap:6px}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;overflow-x:auto}
+@media(max-width:380px){.kpi b{font-size:20px}.bar{grid-template-columns:4em minmax(0,1fr) 3.8em}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<section id="today" class="view"></section>
+<section id="calendar" class="view" hidden></section>
+<section id="insights" class="view" hidden></section>
+
+<section id="learn" class="view" hidden>
+  <header class="band"><div class="in"><div><h1>Good to know</h1><p>Short facts from the NHS and research, and when to see a doctor.</p></div></div></header>
+  <div class="wrap grid">
+    <article class="card">
+      <h2>An example 28-day cycle</h2>
+      <div class="strip" role="img" aria-label="Example 28-day cycle: period on days 1 to 5, fertile window days 9 to 14 with ovulation around day 14, then the days before the next period">
+        <i class="s-p" style="--w:5">Period</i><i class="s-n" style="--w:3"></i><i class="s-f" style="--w:5">Fertile</i><i class="s-o" style="--w:1"></i><i class="s-n" style="--w:14">Before the next period</i>
+      </div>
+      <div class="ticks"><span style="left:1.8%;transform:none">Day 1</span><span style="left:48.2%">Day 14</span><span style="right:0;transform:none">Day 28</span></div>
+      <p class="small mute">Real cycles move around. The app uses its own averages from the periods logged, not this example.</p>
+    </article>
+    <div class="facts">
+      <article class="card"><b>21–35 days</b>A normal cycle, counted from the first day of one period to the day before the next. 28 is only the average: in a large study, only about 13% of cycles were exactly 28 days.</article>
+      <article class="card"><b>2–7 days</b>How long a period usually lasts.</article>
+      <article class="card"><b>10–16 days</b>Ovulation usually happens this many days before the next period, so it is not always on day 14.</article>
+      <article class="card"><b>About 6 days</b>The fertile window: sperm can live up to 5 days, and an egg lives about 1 day. Dates from any app are estimates and are not reliable birth control.</article>
+    </div>
+    <div class="grid g2">
+      <article class="card">
+        <h2>See a doctor if</h2>
+        <ul class="doc">
+          <li>periods last longer than 7 days</li>
+          <li>cycles are shorter than 21 days or longer than 35 days, or keep changing</li>
+          <li>there is bleeding between periods or after sex</li>
+          <li>bleeding is heavy: a pad or tampon every 1–2 hours, two products at once, or flooding through clothes or bedding</li>
+          <li>period pain is severe or stops normal life</li>
+          <li>periods stop, and she isn't pregnant, breastfeeding or near menopause</li>
+          <li>you have tried for a baby for a year without success (sooner if 36 or older)</li>
+        </ul>
+        <p class="note" style="margin-top:14px"><b>Get urgent help</b> for very heavy bleeding with dizziness or fainting, or sudden severe pain in the tummy.</p>
+      </article>
+      <article class="card">
+        <h2>Ideas that help</h2>
+        <ul class="doc">
+          <li><b>Cramps:</b> heat on the tummy, a warm bath, gentle exercise; ibuprofen or paracetamol if suitable.</li>
+          <li><b>PMS:</b> regular exercise, enough sleep, regular meals, less caffeine and alcohol.</li>
+          <li><b>Heavy periods:</b> iron-rich food, and a check-up if they affect daily life.</li>
+          <li><b>Before a doctor visit:</b> the Insights tab can copy a short summary of recent cycles and symptoms.</li>
+        </ul>
+        <h2 style="margin-top:18px">Sources</h2>
+        <ul class="doc small">
+          <li><a href="https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/" target="_blank" rel="noopener">NHS: fertility in the menstrual cycle</a></li>
+          <li><a href="https://www.nhs.uk/conditions/periods/" target="_blank" rel="noopener">NHS: periods</a></li>
+          <li><a href="https://www.nhs.uk/conditions/heavy-periods/" target="_blank" rel="noopener">NHS: heavy periods</a></li>
+          <li><a href="https://www.nhs.uk/conditions/irregular-periods/" target="_blank" rel="noopener">NHS: irregular periods</a></li>
+          <li><a href="https://www.ucl.ac.uk/news/2019/aug/individualised-approach-fertile-windows-could-benefit-many-women" target="_blank" rel="noopener">UCL: study of real cycle lengths (2019)</a></li>
+        </ul>
+      </article>
+    </div>
+    <p class="small mute">This app gives estimates and general information, not medical advice.</p>
+  </div>
+</section>
+
+<section id="settings" class="view" hidden>
+  <header class="band"><div class="in"><div><h1>Settings</h1><p>Phone reminders, the usual numbers, and backup.</p></div></div></header>
+  <div class="wrap grid g2">
+    <article class="card" id="rem">
+      <h2>Phone reminders</h2>
+      <p>A website can't wake a phone by itself, so the reminders go into the phone's calendar. The calendar then alerts like any event, even when this app is closed.</p>
+      <div class="stack">
+        <label class="f">Alert before a period
+          <select data-set="lead"><option value="0">No alert before</option><option value="1">1 day before, 9 am</option><option value="2">2 days before, 9 am</option><option value="3">3 days before, 9 am</option></select>
+        </label>
+        <label class="ck"><input type="checkbox" data-set="onday"> Also alert on the expected day</label>
+        <label class="ck"><input type="checkbox" data-set="fert"> Add the fertile window too</label>
+        <label class="ck"><input type="checkbox" data-set="discreet"> Discreet titles ("Personal reminder")</label>
+        <label class="f">How far ahead
+          <select data-set="count"><option value="1">Next period</option><option value="3">Next 3 periods</option><option value="6">Next 6 periods</option></select>
+        </label>
+      </div>
+      <div class="acts">
+        <button class="btn" data-act="ics">Add to phone calendar</button>
+        <a class="btn soft" id="gcal" data-act="gcal" target="_blank" rel="noopener" href="#">Google Calendar</a>
+      </div>
+      <p id="remInfo" class="small mute"></p>
+      <details>
+        <summary>How it works on each phone</summary>
+        <p><b>iPhone:</b> tap "Add to phone calendar", open the file, then tap "Add All". The Calendar app does the alerts.</p>
+        <p><b>Android:</b> tap "Google Calendar" and save the event, or open the downloaded file with the phone's calendar app (Samsung Calendar opens it directly).</p>
+        <p>Predictions get better as periods are logged, so add the reminders again after each new period.</p>
+      </details>
+    </article>
+    <div class="grid">
+      <article class="card">
+        <h2>About the cycle</h2>
+        <div class="stack">
+          <label class="f">Name (optional)<input type="text" data-set="name" maxlength="30" placeholder="Shows as “Name's cycle”" autocomplete="off"></label>
+          <div class="two">
+            <label class="f">Usual cycle (days)<input type="number" data-set="cycle" min="15" max="60" inputmode="numeric"></label>
+            <label class="f">Usual period (days)<input type="number" data-set="len" min="1" max="12" inputmode="numeric"></label>
+          </div>
+        </div>
+        <p class="small mute">Used until periods are logged. After that the app uses the real averages of the last 6 cycles.</p>
+      </article>
+      <article class="card">
+        <h2>Put it on the home screen</h2>
+        <p><b>iPhone:</b> open this page in Safari, tap Share, then "Add to Home Screen". Then always open it from that icon: Safari can clear website data that isn't opened for 7 days, but Home Screen apps keep it.</p>
+        <p><b>Android:</b> in Chrome, tap the ⋮ menu, then "Install app" or "Add to Home screen".</p>
+        <button class="btn" id="installBtn" data-act="install" hidden>Install app</button>
+      </article>
+      <article class="card">
+        <h2>Backup and privacy</h2>
+        <p>No account, no ads, no tracking. Everything is saved only in this browser on this phone. Clearing browser data deletes it, so save a backup now and then.</p>
+        <div class="acts">
+          <button class="btn" data-act="export">Save backup</button>
+          <label class="btn soft">Restore backup<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+          <button class="btn soft danger" data-act="wipe">Delete all data</button>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<nav class="tabs" aria-label="Sections">
+  <button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="2" fill="currentColor"/></svg>Today</button>
+  <button data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+  <button data-tab="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg>Insights</button>
+  <button data-tab="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v13M12 7C10 5 7 4 4 4v13c3 0 6 1 8 3 2-2 5-3 8-3V4c-3 0-6 1-8 3z"/></svg>Learn</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</nav>
+
+<dialog id="dlg" aria-label="Log a day"><div class="sheet" id="dbody"></div></dialog>
+<dialog id="cdlg" aria-label="Delete all data">
+  <div class="sheet">
+    <h2>Delete all data?</h2>
+    <p>This removes every logged period, symptom, note and setting from this phone. It can't be undone. Save a backup first if unsure.</p>
+    <div class="acts"><button class="btn soft" data-act="wipeno">Cancel</button><button class="btn" data-act="wipeyes" style="background:#c0182f;color:#fff">Delete everything</button></div>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+// ---------- small helpers ----------
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return key(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const today = () => key(new Date());
+const fmt = (s, o) => parse(s).toLocaleDateString(undefined, o || { weekday: 'short', day: 'numeric', month: 'short' });
+const short = s => fmt(s, { day: 'numeric', month: 'short' });
+const long = s => fmt(s, { weekday: 'long', day: 'numeric', month: 'long' });
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const isDate = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+// ---------- messages: every error shows on screen ----------
+let tt;
+function toast(msg, err) {
+  const t = $('#toast');
+  t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(tt); tt = setTimeout(() => { t.style.display = 'none'; }, err ? 9000 : 3500);
+}
+function report(msg) { console.error(msg); toast(msg, true); }
+addEventListener('error', e => report('Something went wrong: ' + (e.message || 'unknown error')));
+addEventListener('unhandledrejection', e => report('Something went wrong: ' + (e.reason && e.reason.message || e.reason)));
+
+// ---------- data (only in this browser) ----------
+const KEY = 'period-tracker-v1';
+const DEF = { cycle: 28, len: 5, name: '', lead: 2, onday: true, fert: false, discreet: false, count: 3 };
+function load() {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { report('Could not read saved data: ' + e.message); }
+  if (!x || typeof x !== 'object' || !x.days || typeof x.days !== 'object') x = { v: 1, days: {}, open: null, rem: null, set: {} };
+  x.set = { ...DEF, ...(x.set || {}) };
+  return x;
+}
+let D = load();
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { report('Could not save on this phone: ' + e.message); }
+}
+// day entry: p = period day, f = flow, a = filled in automatically, s = symptoms, m = moods, n = note
+function setDay(k, patch) {
+  const d = { ...(D.days[k] || {}), ...patch };
+  if (!d.p) { delete d.p; delete d.f; delete d.a; }
+  if (!d.f) delete d.f;
+  if (!d.a) delete d.a;
+  for (const f of ['s', 'm']) if (!Array.isArray(d[f]) || !d[f].length) delete d[f];
+  if (!d.n) delete d.n;
+  if (Object.keys(d).length) D.days[k] = d; else delete D.days[k];
+}
+
+// ---------- cycle maths ----------
+function periods() {
+  const out = [];
+  for (const k of Object.keys(D.days).filter(k => D.days[k].p).sort()) {
+    const l = out[out.length - 1];
+    if (l && diff(l.e, k) <= 2) l.e = k; else out.push({ s: k, e: k });
+  }
+  for (const p of out) p.len = diff(p.s, p.e) + 1;
+  return out;
+}
+function stats() {
+  const ps = periods(), cyc = [];
+  for (let i = 1; i < ps.length; i++) cyc.push({ s: ps[i - 1].s, len: diff(ps[i - 1].s, ps[i].s), plen: ps[i - 1].len });
+  const ok = cyc.map(c => c.len).filter(c => c >= 15 && c <= 60).slice(-6);
+  const done = (D.open ? ps.slice(0, -1) : ps).map(p => p.len).filter(l => l <= 12).slice(-6);
+  return {
+    ps, cyc, last: ps[ps.length - 1] || null,
+    cycle: ok.length ? Math.round(avg(ok)) : D.set.cycle,
+    len: done.length ? Math.round(avg(done)) : D.set.len,
+    nC: ok.length, nL: done.length
+  };
+}
+// predicted cycles: s..e = period, fs..ov = fertile window, ov = ovulation (about 14 days before the period)
+function forecast(st, n = 8) {
+  if (!st.last) return [];
+  const out = [];
+  let s = add(st.last.s, st.cycle);
+  for (let i = 0; i < n; i++) { out.push({ s, e: add(s, st.len - 1), ov: add(s, -14), fs: add(s, -19) }); s = add(s, st.cycle); }
+  return out;
+}
+// while a period is "open", each day up to today counts as a period day (max 10 days)
+function fillOpen() {
+  if (!D.open) return;
+  const t = today(), n = diff(D.open, t);
+  if (n < 0) { D.open = null; save(); return; }
+  if (n >= 10) {
+    const len = stats().len;
+    for (let i = len; i <= n; i++) { const k = add(D.open, i); if (D.days[k] && D.days[k].a) setDay(k, { p: 0 }); }
+    D.open = null;
+  } else {
+    for (let i = 0; i <= n; i++) { const k = add(D.open, i); if (!(D.days[k] && D.days[k].p)) setDay(k, { p: 1, a: 1 }); }
+  }
+  save();
+}
+function status() {
+  const st = stats(), t = today();
+  if (!st.last) return null;
+  const f = forecast(st, 2), nx = f[0];
+  const inP = !!(D.days[t] && D.days[t].p);
+  const cday = diff(st.last.s, t) + 1, until = diff(t, nx.s);
+  let ph;
+  if (inP) ph = 'period';
+  else if (until < 0) ph = 'late';
+  else if (t >= nx.fs && t <= nx.ov) ph = t === nx.ov ? 'ovulation' : 'fertile';
+  else if (t < nx.fs) ph = 'follicular';
+  else ph = 'luteal';
+  return { st, t, f, nx, inP, cday, until, ph };
+}
+
+const PH = {
+  period: ['Period', 'Bleeding days. Cramps and low energy are common, mostly in the first two days.',
+    'Warmth on the tummy, a warm bath, gentle walks and rest. Ibuprofen or paracetamol can ease cramps. Iron-rich food (lentils, beans, spinach, eggs, meat) helps replace what is lost.',
+    'Offer a hot water bottle, take over a chore or two, and keep pads and snacks stocked.'],
+  follicular: ['After the period', 'Hormones are rising, and energy and mood often lift.',
+    'A good time for exercise, plans and things that take energy.', 'Good days for outings and plans together.'],
+  fertile: ['Fertile window', 'The days when pregnancy is most likely (estimated).',
+    'Trying for a baby? These are the days. Not trying? Use reliable contraception, because app dates are not birth control.', 'Talk about plans together.'],
+  ovulation: ['Ovulation day', 'An egg is likely released around today (estimated). It lives about a day.',
+    'Trying for a baby? This and the days just before are the best chance. Not trying? Use reliable contraception.', 'Talk about plans together.'],
+  luteal: ['Before the period', 'Some people get PMS in the days before a period: bloating, sore breasts, mood changes, tiredness.',
+    'Regular exercise, enough sleep and regular meals can ease PMS. Less caffeine and alcohol can help too.', 'Extra patience helps. Plan calmer evenings and ask what would help.'],
+  late: ['Period is late', 'Stress, illness, travel, weight change and pregnancy can all delay a period.',
+    'If pregnancy is possible, a home test is reliable from the first day of a missed period. See a doctor if periods stop and pregnancy is ruled out.', 'Stay calm and supportive, and offer to get a test if needed.']
+};
+const FLOW = [['', 'No period'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']];
+const SYM = ['Cramps', 'Headache', 'Bloating', 'Sore breasts', 'Back pain', 'Acne', 'Tired', 'Cravings', 'Nausea', 'Spotting'];
+const MOOD = ['Happy', 'Calm', 'Sensitive', 'Sad', 'Irritable', 'Anxious'];
+
+// ---------- cycle ring ----------
+function ring(o) {
+  const n = Math.max(2, Math.min(60, o.n)), c = 150, r = 122, gap = n > 40 ? 0.8 : 1.6;
+  const pt = deg => { const a = deg * Math.PI / 180; return [(c + r * Math.cos(a)).toFixed(2), (c + r * Math.sin(a)).toFixed(2)]; };
+  let out = '';
+  for (let i = 1; i <= n; i++) {
+    let cls = 'r0';
+    if (i <= o.pl) cls = 'rp'; else if (i <= o.pe) cls = 'rq'; else if (i === o.ov) cls = 'ro'; else if (i >= o.fs && i < o.ov) cls = 'rf';
+    const [x0, y0] = pt(-90 + (i - 1) * 360 / n + gap / 2), [x1, y1] = pt(-90 + i * 360 / n - gap / 2);
+    out += `<path class="${cls}" d="M${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}"/>`;
+  }
+  if (o.td && o.td <= n) { const [x, y] = pt(-90 + (o.td - 0.5) * 360 / n); out += `<circle class="rt" cx="${x}" cy="${y}" r="12"/>`; }
+  return `<svg viewBox="0 0 300 300" aria-hidden="true">${out}</svg>`;
+}
+
+// ---------- views ----------
+const band = (title, sub, extra = '') => `<header class="band"><div class="in"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${extra}</div></header>`;
+
+function onboarding() {
+  const t = today();
+  return `<header class="hero"><div class="in">
+    <div class="ring">${ring({ n: 28, pl: 5, pe: 5, fs: 9, ov: 14 })}<div class="mid"><b>28</b><span>days, on average</span></div></div>
+    <div>
+      <h1>Track periods in seconds</h1>
+      <p class="lead">Log when a period starts. The app predicts the next one and the fertile window, and puts reminders in the phone's calendar. Everything stays on this phone.</p>
+      <form id="onb" class="onb">
+        <label class="f">First day of the last period<input type="date" id="o1" max="${t}" required></label>
+        <div class="two">
+          <label class="f">Period lasts (days)<input type="number" id="o2" min="1" max="12" value="${D.set.len}" inputmode="numeric"></label>
+          <label class="f">Cycle length (days)<input type="number" id="o3" min="15" max="60" value="${D.set.cycle}" inputmode="numeric"></label>
+        </div>
+        <p class="small" style="opacity:.85;margin:0">Not sure? Leave 5 and 28. The app learns the real numbers as periods are logged.</p>
+        <button class="btn light">Start tracking</button>
+      </form>
+    </div></div></header>`;
+}
+
+function viewToday() {
+  const S = status();
+  if (!S) return onboarding();
+  const { st, t, nx, inP, until, cday } = S;
+  const pday = diff(st.last.s, t) + 1;
+  let big, small;
+  if (inP) { big = 'Day ' + pday; small = 'of the period'; }
+  else if (until < 0) { big = String(-until); small = (until === -1 ? 'day' : 'days') + ' late'; }
+  else if (until === 0) { big = 'Today'; small = 'period expected'; }
+  else { big = String(until); small = (until === 1 ? 'day' : 'days') + ' until period'; }
+  const P = PH[S.ph];
+  let acts;
+  if (inP && D.open) acts = `<button class="btn light" data-act="end">Period ended today</button>${pday > 1 ? '<button class="btn ghost" data-act="endy">Ended yesterday</button>' : ''}`;
+  else if (inP) acts = `<button class="btn light" data-act="log">Log today</button>`;
+  else acts = `<button class="btn light" data-act="start">Period started today</button><button class="btn ghost" data-act="other">Started another day</button>
+    <div id="otherBox" class="other" hidden><input type="date" id="otherDate" max="${t}" value="${add(t, -1)}" aria-label="Day the period started" style="max-width:220px"><button class="btn light" data-act="startOther">Save</button></div>`;
+  const who = D.set.name ? esc(D.set.name) + "'s cycle" : 'Cycle';
+  const fw = t <= nx.ov ? nx : S.f[1];
+  const fNow = t >= fw.fs && t <= fw.ov;
+  const fert = S.ph === 'late' ? '<b>–</b><span>Fertile window: after the next period</span>'
+    : `<b>${fNow ? 'Now' : short(fw.fs)}</b><span>Fertile window${fNow ? ' until ' + short(fw.ov) : ' to ' + short(fw.ov)}</span>`;
+  const nudge = (!D.rem || D.rem < st.last.s) ? `<article class="card"><h2>Phone reminders</h2><p>Add the next ${plural(D.set.count, 'period')} to the phone's calendar, so it alerts ${D.set.lead ? plural(D.set.lead, 'day') + ' before' : 'on the day'}.</p><button class="btn" data-act="goRem">Set up reminders</button></article>` : '';
+  const pe = (inP || D.open) ? Math.max(st.len, st.last.len) : st.last.len;
+  // iPhone Safari (not the Home Screen app) can clear site data after 7 days without a visit
+  const home = navigator.standalone === false ? `<article class="card"><h2>Keep the data safe</h2><p>In Safari, tap Share, then "Add to Home Screen", and open the app from that icon. Safari can clear website data that isn't opened for 7 days; Home Screen apps keep it.</p></article>` : '';
+  return `<header class="hero"><div class="in">
+    <div class="ring" role="img" aria-label="${esc(big + ' ' + small)}">${ring({ n: Math.max(st.cycle, cday), pl: st.last.len, pe, fs: diff(st.last.s, nx.fs) + 1, ov: diff(st.last.s, nx.ov) + 1, td: cday })}<div class="mid"><b>${big}</b><span>${small}</span></div></div>
+    <div>
+      <p class="top">${who} · ${long(t)}</p>
+      <h1>${P[0]}</h1>
+      <p class="lead">${P[1]}</p>
+      <div class="acts">${acts}</div>
+      <button class="link" data-act="log">Log symptoms, mood or a note</button>
+    </div></div></header>
+  <div class="wrap grid">
+    <div class="kpis">
+      <div class="kpi"><b>${until < 0 ? 'Late' : short(nx.s)}</b><span>Next period${until < 0 ? ', expected ' + short(nx.s) : ''}</span></div>
+      <div class="kpi">${fert}</div>
+      <div class="kpi"><b>Day ${cday}</b><span>of a ${st.cycle}-day cycle</span></div>
+    </div>
+    <div class="grid g2">
+      <article class="card"><h2>What helps now</h2><p>${P[2]}</p><p class="mute"><b>For a partner:</b> ${P[3]}</p></article>
+      ${nudge}${home}
+    </div>
+    <p class="small mute">Dates are estimates from the periods logged (${st.nC ? 'average of the last ' + plural(st.nC, 'cycle') : 'using the usual numbers until a full cycle is logged'}). Not a method of birth control.</p>
+  </div>`;
+}
+
+let cm = null;
+function marks() {
+  const st = stats(), t = today(), m = {};
+  const after = st.last ? st.last.e : '';
+  for (const c of forecast(st)) {
+    for (let k = c.fs; k <= c.ov; k = add(k, 1)) if (k > after) m[k] = k === c.ov ? 'o' : 'f';
+    for (let k = c.s; k <= c.e; k = add(k, 1)) if (k > t) m[k] = 'pp';
+  }
+  return { st, m };
+}
+function upcoming(st) {
+  const t = today(), fc = forecast(st, 6).filter(c => c.e >= t).slice(0, 3);
+  if (!fc.length) return '<p class="mute">Log a period to see predictions.</p>';
+  return `<ul class="list">${fc.map(c => `<li><span><b>Period</b> ${short(c.s)} – ${short(c.e)}</span><span class="mute">Fertile ${short(c.fs)} – ${short(c.ov)}</span></li>`).join('')}</ul>`;
+}
+function viewCal() {
+  const t = today();
+  if (!cm) cm = t.slice(0, 8) + '01';
+  const { st, m } = marks();
+  const f = parse(cm), y = f.getFullYear(), mo = f.getMonth(), lead = f.getDay();
+  const rows = Math.ceil((lead + new Date(y, mo + 1, 0).getDate()) / 7);
+  const wd = [...Array(7)].map((_, i) => `<div class="wd">${new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' })}</div>`).join('');
+  let cells = '';
+  for (let i = 0; i < rows * 7; i++) {
+    const d = new Date(y, mo, 1 - lead + i), k = key(d), x = D.days[k] || {};
+    const tag = x.p ? 'p' : m[k] || '';
+    const cls = ['day', d.getMonth() !== mo && 'x', tag, k === t && 't', (x.s || x.m || x.n) && 'dot'].filter(Boolean).join(' ');
+    const lab = { p: ', period', pp: ', period expected', o: ', ovulation estimate', f: ', fertile window' }[tag] || '';
+    cells += `<button class="${cls}" data-day="${k}" aria-label="${esc(long(k) + lab)}">${d.getDate()}</button>`;
+  }
+  const title = f.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const nav = `<div style="display:flex;gap:10px"><button class="navb" data-act="prev" aria-label="Previous month">‹</button><button class="navb" data-act="next" aria-label="Next month">›</button></div>`;
+  return band(title, 'Tap a day to log the period, symptoms or a note.', nav) + `
+  <div class="wrap grid g2">
+    <article class="card">
+      <div class="cal">${wd}${cells}</div>
+      <div class="key"><span><i style="background:var(--rose)"></i>Period</span><span><i style="border:2px dashed var(--rose)"></i>Expected</span><span><i style="background:var(--teal2)"></i>Fertile</span><span><i style="background:var(--teal)"></i>Ovulation</span></div>
+      ${cm !== t.slice(0, 8) + '01' ? '<p style="margin:14px 0 0"><button class="btn soft" data-act="thismonth">Back to this month</button></p>' : ''}
+    </article>
+    <article class="card"><h2>Coming up</h2>${upcoming(st)}</article>
+  </div>`;
+}
+
+function checks(st) {
+  const out = [], t = today(), rec = st.cyc.slice(-6);
+  const sh = rec.filter(c => c.len < 21), lo = rec.filter(c => c.len > 35);
+  if (sh.length) out.push(`${plural(sh.length, 'recent cycle')} shorter than 21 days.`);
+  if (lo.length) out.push(`${plural(lo.length, 'recent cycle')} longer than 35 days.`);
+  if (rec.length >= 3) { const ls = rec.map(c => c.len), lo2 = Math.min(...ls), hi = Math.max(...ls); if (hi - lo2 > 9) out.push(`Cycle length changes a lot (${lo2}–${hi} days).`); }
+  const lp = st.ps.slice(-6).filter(p => p.len > 7);
+  if (lp.length) out.push(`${plural(lp.length, 'period')} lasted more than 7 days.`);
+  const hv = st.ps.slice(-6).filter(p => { let n = 0; for (let k = p.s; k <= p.e; k = add(k, 1)) if (D.days[k] && D.days[k].f === 'heavy') n++; return n >= 3; });
+  if (hv.length) out.push('Heavy flow logged on 3 or more days of a period.');
+  const sp = Object.keys(D.days).filter(k => k >= add(t, -180) && (D.days[k].s || []).includes('Spotting') && !st.ps.some(p => k >= add(p.s, -2) && k <= add(p.e, 2)));
+  if (sp.length) out.push(`Spotting between periods logged on ${plural(sp.length, 'day')}.`);
+  return out;
+}
+function symptomCounts() {
+  const from = add(today(), -180), c = {};
+  for (const [k, d] of Object.entries(D.days)) if (k >= from) for (const s of [...(d.s || []), ...(d.m || [])]) c[s] = (c[s] || 0) + 1;
+  return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 8);
+}
+function viewInsights() {
+  const st = stats();
+  if (!st.last) return band('Insights', 'Patterns appear after a period is logged.') + `<div class="wrap"><article class="card"><p>Log the first period on the Today tab.</p><button class="btn" data-tab="today">Go to Today</button></article></div>`;
+  const rec = st.cyc.slice(-6).reverse(), lens = rec.map(c => c.len);
+  const bars = rec.length ? `<div class="bars">${rec.map(c => {
+    const warn = c.len < 21 || c.len > 35;
+    return `<div class="bar${warn ? ' warn' : ''}"><span>${short(c.s)}</span><div class="track"><div class="fill" style="width:${Math.min(100, c.len / 45 * 100).toFixed(1)}%"><i style="width:${(c.plen / c.len * 100).toFixed(1)}%"></i></div></div><b>${c.len} days</b></div>`;
+  }).join('')}</div><p class="small mute" style="margin-top:12px">Pink = period days. Cycles under 21 or over 35 days show the number in orange.</p>` : '<p class="mute">One full cycle is needed: log the next period when it starts.</p>';
+  const ch = checks(st);
+  const chHtml = ch.length ? ch.map(c => `<p class="note">${esc(c)}</p>`).join('') + '<p class="small mute">Worth mentioning to a doctor, especially if it keeps happening. See the Learn tab.</p>'
+    : `<p class="okn">${st.cyc.length ? 'Nothing unusual in the cycles logged so far.' : 'Log a few cycles to check for patterns.'}</p>`;
+  const sc = symptomCounts();
+  const scHtml = sc.length ? `<div class="chips">${sc.map(([s, n]) => `<span class="tag">${esc(s)} <b>${n}</b></span>`).join('')}</div>` : '<p class="mute">Nothing logged yet. Tap a day in the calendar to add symptoms or mood.</p>';
+  return band('Insights', `Based on ${plural(st.ps.length, 'period')} logged.`) + `
+  <div class="wrap grid">
+    <div class="kpis">
+      <div class="kpi"><b>${st.nC ? st.cycle : '–'}</b><span>${st.nC ? 'Average cycle, days' : 'Average cycle: needs 2 periods'}${lens.length > 1 ? `<small>range ${Math.min(...lens)}–${Math.max(...lens)}</small>` : ''}</span></div>
+      <div class="kpi"><b>${st.nL ? st.len : '–'}</b><span>Average period, days</span></div>
+      <div class="kpi"><b>${st.ps.length}</b><span>Periods logged</span></div>
+    </div>
+    <div class="grid g2">
+      <article class="card"><h2>Recent cycles</h2>${bars}</article>
+      <article class="card"><h2>Health check</h2>${chHtml}</article>
+      <article class="card"><h2>Most logged, last 6 months</h2>${scHtml}</article>
+      <article class="card"><h2>Coming up</h2>${upcoming(st)}</article>
+      <article class="card"><h2>For a doctor visit</h2><p>Copy a short summary of recent cycles and symptoms to paste into a message or note.</p><button class="btn" data-act="copy">Copy summary</button><div id="sumOut"></div></article>
+    </div>
+  </div>`;
+}
+function summary() {
+  const st = stats(), rec = st.cyc.slice(-6), lens = rec.map(c => c.len), sc = symptomCounts();
+  const L = [`Cycle summary, ${long(today())}`];
+  if (D.set.name) L.push('Name: ' + D.set.name);
+  L.push(st.nC ? `Average cycle: ${st.cycle} days (range ${Math.min(...lens)}–${Math.max(...lens)}, last ${plural(rec.length, 'cycle')})` : 'Average cycle: not enough data yet');
+  L.push(`Average period: ${st.len} days`);
+  if (st.last) L.push(`Last period started: ${long(st.last.s)}`);
+  if (rec.length) L.push('Recent cycles: ' + rec.map(c => `${short(c.s)}: ${c.len} days (period ${c.plen})`).join('; '));
+  if (sc.length) L.push('Most logged (6 months): ' + sc.map(([s, n]) => `${s} ${n}x`).join(', '));
+  const ch = checks(st);
+  if (ch.length) L.push('Noted: ' + ch.join(' '));
+  return L.join('\n');
+}
+
+// ---------- day sheet ----------
+let dk = null, noteTimer;
+function openDay(k) {
+  dk = k; drawDay();
+  const d = $('#dlg');
+  if (!d.open) d.showModal();
+}
+function drawDay() {
+  const k = dk, x = D.days[k] || {}, fut = k > today();
+  const chip = (g, v, label, on) => `<button type="button" class="chip" data-grp="${g}" data-val="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
+  const flowOn = v => v ? !!x.p && x.f === v : !x.p;
+  $('#dbody').innerHTML = `<div class="dh"><h2>${esc(long(k))}</h2><button type="button" class="x" data-act="close" aria-label="Close">✕</button></div>
+    ${fut ? '<p class="mute">This day is in the future. A note can be added now; the period and symptoms are logged on the day.</p>' : `
+    <div><h3>Period</h3><div class="chips">${FLOW.map(([v, l]) => chip('f', v, l, flowOn(v))).join('')}</div>${x.p && !x.f ? '<p class="small mute" style="margin:8px 0 0">Marked as a period day. Pick the flow if you like.</p>' : ''}</div>
+    <div><h3>Symptoms</h3><div class="chips">${SYM.map(s => chip('s', s, s, (x.s || []).includes(s))).join('')}</div></div>
+    <div><h3>Mood</h3><div class="chips">${MOOD.map(s => chip('m', s, s, (x.m || []).includes(s))).join('')}</div></div>`}
+    <label class="f">Note<textarea id="dnote" maxlength="500" placeholder="Anything to remember"></textarea></label>
+    <button type="button" class="btn" data-act="close">Done</button>`;
+  $('#dnote').value = x.n || '';
+}
+$('#dlg').addEventListener('click', e => {
+  if (e.target === e.currentTarget) { e.currentTarget.close(); return; }
+  const c = e.target.closest('.chip');
+  if (!c) return;
+  const g = c.dataset.grp, v = c.dataset.val;
+  if (g === 'f') {
+    if (v) setDay(dk, { p: 1, f: v, a: 0 });
+    else { setDay(dk, { p: 0 }); if (D.open && dk >= D.open) D.open = null; }
+  } else {
+    const arr = [...((D.days[dk] || {})[g] || [])], i = arr.indexOf(v);
+    if (i < 0) arr.push(v); else arr.splice(i, 1);
+    setDay(dk, { [g]: arr });
+  }
+  save(); drawDay();
+});
+$('#dlg').addEventListener('input', e => {
+  if (e.target.id !== 'dnote') return;
+  clearTimeout(noteTimer);
+  const val = e.target.value.trim();
+  noteTimer = setTimeout(() => { setDay(dk, { n: val }); save(); }, 300);
+});
+$('#dlg').addEventListener('close', () => {
+  const n = $('#dnote');
+  if (n && dk) { clearTimeout(noteTimer); setDay(dk, { n: n.value.trim() }); save(); }
+  render();
+});
+
+// ---------- logging ----------
+function startPeriod(s) {
+  const t = today();
+  if (!isDate(s) || s > t) { toast('Pick a day up to today'); return; }
+  if (diff(s, t) < 10) { D.open = s; setDay(s, { p: 1 }); fillOpen(); }
+  else { const len = stats().len; for (let i = 0; i < len; i++) setDay(add(s, i), { p: 1 }); }
+  save(); render();
+  toast('Saved. Update the phone reminders when ready.');
+}
+function endPeriod(yesterday) {
+  if (yesterday) setDay(today(), { p: 0 });
+  D.open = null; save(); render();
+  const st = stats();
+  toast(`Period ended after ${plural(st.last ? st.last.len : 0, 'day')}.`);
+}
+
+// ---------- phone reminders (calendar) ----------
+const dt = s => s.replace(/-/g, '');
+const ie = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+function nextCycles(n) { const t = today(); return forecast(stats(), 12).filter(c => c.s > t).slice(0, n); }
+function titles() {
+  const disc = D.set.discreet, who = D.set.name && !disc ? D.set.name + ': ' : '';
+  return {
+    period: disc ? 'Personal reminder' : who + 'Period expected',
+    soon: n => disc ? 'Personal reminder' : `${who}Period expected in ${plural(n, 'day')}`,
+    onday: disc ? 'Personal reminder' : who + 'Period expected today',
+    fert: disc ? 'Personal note' : who + 'Fertile window'
+  };
+}
+function icsText() {
+  const fc = nextCycles(D.set.count);
+  if (!fc.length) return null;
+  const T = titles(), R = D.set, now = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cycle//Period tracker//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const ev = (id, s, e, sum, desc, alarms) => {
+    L.push('BEGIN:VEVENT', `UID:${id}-${dt(s)}@cycle-tracker`, `DTSTAMP:${now}`, `DTSTART;VALUE=DATE:${dt(s)}`, `DTEND;VALUE=DATE:${dt(add(e, 1))}`,
+      `SUMMARY:${ie(sum)}`, `DESCRIPTION:${ie(desc)}`, 'TRANSP:TRANSPARENT');
+    for (const [trig, txt] of alarms) L.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${ie(txt)}`, `TRIGGER:${trig}`, 'END:VALARM');
+    L.push('END:VEVENT');
+  };
+  for (const c of fc) {
+    const al = [];
+    // all-day events start at midnight: -PT15H is 9 am the day before
+    if (R.lead > 0) al.push([R.lead === 1 ? '-PT15H' : `-P${R.lead - 1}DT15H`, T.soon(R.lead)]);
+    if (R.onday) al.push(['PT9H', T.onday]);
+    ev('period', c.s, c.e, T.period, 'Estimated by the Cycle period tracker.', al);
+    if (R.fert) ev('fertile', c.fs, c.ov, T.fert, 'Estimated fertile window. Not reliable as birth control.', [['PT9H', T.fert]]);
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+function download(name, text, type) {
+  const u = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = u; a.download = name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 15000);
+}
+function gcalUrl() {
+  const c = nextCycles(1)[0];
+  if (!c) return null;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(titles().period)
+    + `&dates=${dt(c.s)}/${dt(add(c.e, 1))}&details=` + encodeURIComponent('Estimated by the Cycle period tracker.');
+}
+function fillRem() {
+  const g = $('#gcal'), u = gcalUrl(), c = nextCycles(1)[0];
+  if (u) { g.href = u; g.removeAttribute('aria-disabled'); } else { g.href = '#'; g.setAttribute('aria-disabled', 'true'); }
+  $('#remInfo').textContent = (c ? `Next period expected ${long(c.s)}. ` : 'Log a period first. ')
+    + (D.rem ? `Last added to a calendar on ${long(D.rem)}.` : 'Not added to a calendar yet.');
+}
+
+// ---------- settings ----------
+function fillSettings() {
+  for (const el of document.querySelectorAll('[data-set]')) {
+    const v = D.set[el.dataset.set];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  }
+  fillRem();
+}
+$('#settings').addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 'importFile') return restore(el);
+  const k = el.dataset.set;
+  if (!k) return;
+  if (el.type === 'checkbox') D.set[k] = el.checked;
+  else if (k === 'name') D.set.name = el.value.trim().slice(0, 30);
+  else {
+    const lim = { cycle: [15, 60], len: [1, 12], lead: [0, 3], count: [1, 6] }[k], n = parseInt(el.value, 10);
+    if (Number.isNaN(n)) { el.value = D.set[k]; return; }
+    D.set[k] = Math.min(lim[1], Math.max(lim[0], n));
+    el.value = D.set[k];
+  }
+  save(); fillRem();
+});
+async function restore(input) {
+  const f = input.files[0];
+  if (!f) return;
+  try {
+    const x = JSON.parse(await f.text());
+    if (!x || typeof x.days !== 'object') throw new Error('this is not a Cycle backup file');
+    const days = {};
+    for (const [k, v] of Object.entries(x.days)) if (isDate(k) && v && typeof v === 'object') days[k] = v;
+    D = { v: 1, days, open: isDate(x.open) ? x.open : null, rem: isDate(x.rem) ? x.rem : null, set: { ...DEF, ...(x.set || {}) } };
+    save(); fillOpen(); fillSettings();
+    toast(`Backup restored: ${plural(periods().length, 'period')}.`);
+  } catch (err) { report('Could not restore the backup: ' + err.message); }
+  input.value = '';
+}
+let bip = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; $('#installBtn').hidden = false; });
+
+// ---------- navigation ----------
+const VIEWS = ['today', 'calendar', 'insights', 'learn', 'settings'];
+let view = 'today';
+function render() {
+  for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== view;
+  if (view === 'today') $('#today').innerHTML = viewToday();
+  else if (view === 'calendar') $('#calendar').innerHTML = viewCal();
+  else if (view === 'insights') $('#insights').innerHTML = viewInsights();
+  else if (view === 'settings') fillSettings();
+  for (const b of document.querySelectorAll('[data-tab]')) if (b.closest('nav')) b.setAttribute('aria-current', b.dataset.tab === view ? 'page' : 'false');
+}
+function go(v, anchor) {
+  if (location.hash !== '#' + v) history.pushState(null, '', '#' + v);
+  view = v; render();
+  if (anchor) $(anchor).scrollIntoView(); else scrollTo(0, 0);
+}
+addEventListener('popstate', () => { const h = location.hash.slice(1); view = VIEWS.includes(h) ? h : 'today'; render(); });
+
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'onb') return;
+  e.preventDefault();
+  const s = $('#o1').value, len = Math.min(12, Math.max(1, parseInt($('#o2').value, 10) || 5)), cyc = Math.min(60, Math.max(15, parseInt($('#o3').value, 10) || 28));
+  if (!isDate(s) || s > today()) { toast('Pick the first day of the last period'); return; }
+  D.set.len = len; D.set.cycle = cyc;
+  if (diff(s, today()) < len) { D.open = s; setDay(s, { p: 1 }); fillOpen(); }
+  else for (let i = 0; i < len; i++) setDay(add(s, i), { p: 1 });
+  save(); render();
+  toast('All set. Next: add reminders to the phone calendar.');
+});
+
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { go(tab.dataset.tab); return; }
+  const day = e.target.closest('[data-day]');
+  if (day) { openDay(day.dataset.day); return; }
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const t = today();
+  switch (b.dataset.act) {
+    case 'start': startPeriod(t); break;
+    case 'other': { const box = $('#otherBox'); box.hidden = !box.hidden; if (!box.hidden) $('#otherDate').focus(); break; }
+    case 'startOther': startPeriod($('#otherDate').value); break;
+    case 'end': endPeriod(false); break;
+    case 'endy': endPeriod(true); break;
+    case 'log': openDay(t); break;
+    case 'close': $('#dlg').close(); break;
+    case 'prev': case 'next': { const d = parse(cm); d.setMonth(d.getMonth() + (b.dataset.act === 'next' ? 1 : -1)); cm = key(d); render(); break; }
+    case 'thismonth': cm = t.slice(0, 8) + '01'; render(); break;
+    case 'goRem': go('settings', '#rem'); break;
+    case 'ics': {
+      const txt = icsText();
+      if (!txt) { toast('Log a period first'); break; }
+      download('cycle-reminders.ics', txt, 'text/calendar');
+      D.rem = t; save(); fillRem();
+      toast('Calendar file ready. Open it and tap "Add All".');
+      break;
+    }
+    case 'gcal':
+      if (b.getAttribute('aria-disabled')) { e.preventDefault(); toast('Log a period first'); break; }
+      D.rem = t; save(); setTimeout(fillRem, 0); break;
+    case 'copy': {
+      const txt = summary();
+      const show = () => { $('#sumOut').innerHTML = `<pre>${esc(txt)}</pre>`; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast('Summary copied.'), err => { show(); report('Copy was blocked (' + err.message + '). Select the text below instead.'); });
+      else { show(); toast('Select the text below and copy it.'); }
+      break;
+    }
+    case 'export': download(`cycle-backup-${t}.json`, JSON.stringify(D, null, 1), 'application/json'); toast('Backup saved to Downloads/Files.'); break;
+    case 'wipe': $('#cdlg').showModal(); break;
+    case 'wipeno': $('#cdlg').close(); break;
+    case 'wipeyes':
+      try { localStorage.removeItem(KEY); } catch (err) { report('Could not delete: ' + err.message); }
+      D = load(); $('#cdlg').close(); go('today'); toast('All data deleted.'); break;
+    case 'install': if (bip) { bip.prompt(); bip = null; $('#installBtn').hidden = true; } break;
+  }
+});
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { fillOpen(); render(); } });
+
+// ---------- start ----------
+fillOpen();
+{ const h = location.hash.slice(1); if (VIEWS.includes(h)) view = h; }
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(err => { console.warn(err); toast('Offline mode is off in this browser. The app still works online.'); });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+}
+</script>
+</body>
+</html>
