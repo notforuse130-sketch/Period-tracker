@@ -19,7 +19,9 @@ A private period tracker that runs in the phone's browser and installs to the ho
 | `sw.js` | Lets the app open without internet |
 
 ## Put it on the phone
-The app needs to be on an HTTPS address. Free options:
+**Live:** https://notforuse130-sketch.github.io/Period-tracker/ (GitHub Pages from `main`; the address is case-sensitive). To update it, commit and `git push`.
+
+To host a copy elsewhere, the app needs an HTTPS address. Free options:
 
 1. **GitHub Pages:** make a new repository, upload these files, then go to Settings → Pages → "Deploy from a branch" → `main` / root. The address will be `https://<username>.github.io/<repo>/`.
 2. **Netlify Drop:** drag this folder onto https://app.netlify.com/drop.
@@ -41,4 +43,5 @@ Open http://localhost:8765 (the iOS Simulator reaches it at the same address).
 - Estimates only. Not medical advice and not birth control.
 
 ## Changelog
+- 2026-12-12: Published on GitHub Pages. Fixed the date field running off the screen on iPhone.
 - 2026-12-12: First version: cycle ring, one-tap logging, calendar, predictions, calendar reminders (.ics and Google Calendar link), insights and health check, Learn page, backup, offline support, home-screen install.
